@@ -51,12 +51,22 @@ kthena-router-validating-webhook
 {{- end -}}
 {{- end -}}
 
+{{/*
+Limits a webhook to the watched namespace. SchedulerProfiles use it without the
+object labels, because a selected ModelServer can use a profile without them.
+*/}}
+{{- define "kthena.router.webhookNamespaceSelector" -}}
+{{- with (.Values.kthenaRouter.watchScope | default dict).namespace }}
+namespaceSelector:
+  matchLabels:
+    kubernetes.io/metadata.name: {{ . | quote }}
+{{- end }}
+{{- end -}}
+
 {{- define "kthena.router.webhookSelectors" -}}
 {{- $scope := .Values.kthenaRouter.watchScope | default dict -}}
 {{- if $scope.namespace }}
-namespaceSelector:
-  matchLabels:
-    kubernetes.io/metadata.name: {{ $scope.namespace | quote }}
+{{- include "kthena.router.webhookNamespaceSelector" . }}
 {{- with ($scope.labelSelector | default dict).matchLabels }}
 objectSelector:
   matchLabels:
